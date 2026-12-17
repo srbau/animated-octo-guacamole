@@ -117,17 +117,11 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
         if (g_overlayEnabled) {
             const Tint& t = kTints[g_preset];
-            BYTE alpha = static_cast<BYTE>(g_strength * 70 / 100);
             HBRUSH tint = CreateSolidBrush(RGB(t.r, t.g, t.b));
-            BLENDFUNCTION blend{AC_SRC_OVER, 0, alpha, 0};
-            HDC mem = CreateCompatibleDC(dc);
-            HBITMAP bitmap = CreateCompatibleBitmap(dc, client.right, client.bottom);
-            HGDIOBJ old = SelectObject(mem, bitmap);
-            RECT all{0,0,client.right,client.bottom};
-            FillRect(mem, &all, tint);
-            AlphaBlend(dc, 0, 0, client.right, client.bottom, mem, 0, 0,
-                client.right, client.bottom, blend);
-            SelectObject(mem, old); DeleteObject(bitmap); DeleteDC(mem); DeleteObject(tint);
+            FillRect(dc, &client, tint);
+            DeleteObject(tint);
+            SetLayeredWindowAttributes(hwnd, RGB(0,0,0),
+                static_cast<BYTE>(g_strength * 180 / 100), LWA_COLORKEY | LWA_ALPHA);
         }
         if (g_panelVisible) DrawPanel(dc);
         EndPaint(hwnd, &ps);
@@ -151,13 +145,12 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
     if (!RegisterClassW(&wc)) return 1;
 
-    g_window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT |
-        WS_EX_TOOLWINDOW, kClassName, L"RobloxShade",
+    g_window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TOOLWINDOW, kClassName, L"RobloxShade",
         WS_POPUP, 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN),
         nullptr, nullptr, instance, nullptr);
     if (!g_window) return 2;
 
-    SetLayeredWindowAttributes(g_window, 0, 255, LWA_ALPHA);
+    SetLayeredWindowAttributes(g_window, RGB(0,0,0), 255, LWA_COLORKEY | LWA_ALPHA);
     RegisterHotKey(g_window, 1, MOD_NOREPEAT, VK_HOME);
     ShowWindow(g_window, SW_SHOWNOACTIVATE);
     UpdateWindow(g_window);
